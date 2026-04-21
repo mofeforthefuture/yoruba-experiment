@@ -135,7 +135,7 @@ button:disabled {
   border: 0;
 }
 
-.openrouter-opts {
+.ai-opts {
   margin-top: 1.25rem;
   padding: 0.85rem 1rem;
   border: 1px solid #ddd;
@@ -154,32 +154,6 @@ button:disabled {
 
 .checkbox-label input {
   margin-top: 0.2rem;
-}
-
-.or-key-label {
-  margin-top: 0.85rem;
-  font-size: 0.8rem;
-  color: #444;
-}
-
-.or-key-input {
-  width: 100%;
-  margin-top: 0.35rem;
-  padding: 0.5rem 0.65rem;
-  font-size: 0.9rem;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  background: #fff;
-}
-
-.or-key-input:focus {
-  outline: 2px solid #2563eb;
-  border-color: #2563eb;
-}
-
-.inline-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  font-size: 0.85em;
 }
 
 .ai-section {

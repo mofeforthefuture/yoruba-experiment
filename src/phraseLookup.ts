@@ -28,7 +28,7 @@ export function collectEntriesForPhrase(
   }));
 }
 
-export function shouldSuggestWithOpenRouter(
+export function shouldSuggestWithAi(
   term: string,
   exactMatches: DictionaryEntry[] | undefined,
 ): boolean {

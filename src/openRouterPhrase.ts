@@ -38,11 +38,11 @@ export interface SuggestPhraseOptions {
   signal?: AbortSignal;
 }
 
-export interface OpenRouterError extends Error {
+export interface PhraseApiError extends Error {
   status?: number;
 }
 
-export async function suggestPhraseWithOpenRouter(
+export async function suggestPhraseWithAi(
   phrase: string,
   perWord: WordEntries[],
   opts: SuggestPhraseOptions,
@@ -93,15 +93,15 @@ export async function suggestPhraseWithOpenRouter(
       /* use statusText */
     }
     const err = new Error(
-      `OpenRouter request failed (${res.status}): ${detail}`,
-    ) as OpenRouterError;
+      `AI request failed (${res.status}): ${detail}`,
+    ) as PhraseApiError;
     err.status = res.status;
     throw err;
   }
 
   const data: unknown = await res.json();
   const content = extractAssistantContent(data);
-  if (!content) throw new Error("OpenRouter returned an empty response.");
+  if (!content) throw new Error("The AI service returned an empty response.");
   return content.trim();
 }
 

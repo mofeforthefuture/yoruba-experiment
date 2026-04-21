@@ -4,11 +4,8 @@ import {
   lookup,
   type DictionaryIndex,
 } from "./buildDictionaryIndex";
-import { suggestPhraseWithOpenRouter } from "./openRouterPhrase";
-import {
-  collectEntriesForPhrase,
-  shouldSuggestWithOpenRouter,
-} from "./phraseLookup";
+import { suggestPhraseWithAi } from "./openRouterPhrase";
+import { collectEntriesForPhrase, shouldSuggestWithAi } from "./phraseLookup";
 import { parseEnglishTerm } from "./parseQuestion";
 import type { DictionaryEntry } from "./types";
 
@@ -28,13 +25,16 @@ export default function App() {
     term: string;
     matches: DictionaryEntry[] | undefined;
   } | null>(null);
-  const [useOpenRouter, setUseOpenRouter] = useState(false);
-  const [apiKeyOverride, setApiKeyOverride] = useState("");
+  const [useAi, setUseAi] = useState(false);
   const [aiState, setAiState] = useState<AiState>({ status: "idle" });
 
-  const envKey = import.meta.env.VITE_OPENROUTER_API_KEY?.trim();
-  const envModel = import.meta.env.VITE_OPENROUTER_MODEL?.trim();
-  const resolvedApiKey = apiKeyOverride.trim() || envKey;
+  const envKey = (
+    import.meta.env.VITE_AI_API_KEY ?? import.meta.env.VITE_OPENROUTER_API_KEY
+  )?.trim();
+  const envModel = (
+    import.meta.env.VITE_AI_MODEL ?? import.meta.env.VITE_OPENROUTER_MODEL
+  )?.trim();
+  const resolvedApiKey = envKey;
   const aiAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -75,10 +75,10 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index]);
 
-  const runOpenRouter = useCallback(
+  const runAiPhrase = useCallback(
     (term: string, matches: DictionaryEntry[] | undefined) => {
-      if (!index || !useOpenRouter || !resolvedApiKey) return;
-      if (!shouldSuggestWithOpenRouter(term, matches)) {
+      if (!index || !useAi || !resolvedApiKey) return;
+      if (!shouldSuggestWithAi(term, matches)) {
         setAiState({ status: "idle" });
         return;
       }
@@ -89,7 +89,7 @@ export default function App() {
       setAiState({ status: "loading" });
 
       const perWord = collectEntriesForPhrase(index, term);
-      void suggestPhraseWithOpenRouter(term, perWord, {
+      void suggestPhraseWithAi(term, perWord, {
         apiKey: resolvedApiKey,
         model: envModel || undefined,
         signal: ac.signal,
@@ -100,11 +100,11 @@ export default function App() {
         .catch((e: unknown) => {
           if (e instanceof Error && e.name === "AbortError") return;
           const message =
-            e instanceof Error ? e.message : "OpenRouter request failed";
+            e instanceof Error ? e.message : "AI request failed";
           setAiState({ status: "error", message });
         });
     },
-    [index, useOpenRouter, resolvedApiKey, envModel],
+    [index, useAi, resolvedApiKey, envModel],
   );
 
   const runLookup = useCallback(() => {
@@ -121,10 +121,10 @@ export default function App() {
     const matches = lookup(index, term);
     setSearch({ term, matches });
 
-    if (useOpenRouter && resolvedApiKey) {
-      runOpenRouter(term, matches);
+    if (useAi && resolvedApiKey) {
+      runAiPhrase(term, matches);
     }
-  }, [index, query, useOpenRouter, resolvedApiKey, runOpenRouter]);
+  }, [index, query, useAi, resolvedApiKey, runAiPhrase]);
 
   const hasMatches = useMemo(
     () =>
@@ -134,9 +134,9 @@ export default function App() {
     [search],
   );
 
-  const openRouterHint =
-    useOpenRouter && !resolvedApiKey
-      ? "Add VITE_OPENROUTER_API_KEY to .env.local or paste a key below."
+  const aiKeyHint =
+    useAi && !resolvedApiKey
+      ? "Add VITE_AI_API_KEY to your .env or .env.local file to use AI (see .env.example)."
       : null;
 
   return (
@@ -144,7 +144,7 @@ export default function App() {
       <h1>Yoruba English lookup</h1>
       <p className="sub">
         Ask in plain English (e.g. &quot;What is hello in Yoruba?&quot;) or type
-        a word. Optionally use OpenRouter to combine multi-word meanings using
+        a word. Optionally use AI to combine multi-word meanings using
         dictionary data.
       </p>
 
@@ -169,46 +169,27 @@ export default function App() {
         Look up
       </button>
 
-      <fieldset className="openrouter-opts">
-        <legend className="sr-only">OpenRouter</legend>
+      <fieldset className="ai-opts">
+        <legend className="sr-only">AI</legend>
         <label className="checkbox-label">
           <input
             type="checkbox"
-            checked={useOpenRouter}
+            checked={useAi}
             onChange={(e) => {
-              setUseOpenRouter(e.target.checked);
+              setUseAi(e.target.checked);
               if (!e.target.checked) {
                 aiAbortRef.current?.abort();
                 setAiState({ status: "idle" });
               }
             }}
           />
-          Use OpenRouter to suggest phrase combinations (multi-word or unknown
-          headwords)
+          Use AI
         </label>
-        {useOpenRouter && (
-          <>
-            <label htmlFor="or-key" className="or-key-label">
-              OpenRouter API key (optional if set in{" "}
-              <code className="inline-code">.env.local</code>)
-            </label>
-            <input
-              id="or-key"
-              type="password"
-              className="or-key-input"
-              value={apiKeyOverride}
-              onChange={(e) => setApiKeyOverride(e.target.value)}
-              placeholder="sk-or-…"
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </>
-        )}
       </fieldset>
 
-      {openRouterHint && (
+      {aiKeyHint && (
         <p className="status error" role="status">
-          {openRouterHint}
+          {aiKeyHint}
         </p>
       )}
 
@@ -246,29 +227,29 @@ export default function App() {
         </section>
       )}
 
-      {useOpenRouter &&
+      {useAi &&
         resolvedApiKey &&
         search !== null &&
         search.term !== "" && (
           <section className="ai-section" aria-live="polite">
-            <h2 className="ai-heading">OpenRouter phrase suggestion</h2>
+            <h2 className="ai-heading">AI phrase suggestion</h2>
             {aiState.status === "idle" &&
-              shouldSuggestWithOpenRouter(search.term, search.matches) && (
+              shouldSuggestWithAi(search.term, search.matches) && (
                 <p className="empty">
                   Use &quot;Look up&quot; to request a combined phrase
-                  suggestion from OpenRouter.
+                  suggestion.
                 </p>
               )}
             {aiState.status === "idle" &&
-              !shouldSuggestWithOpenRouter(search.term, search.matches) && (
+              !shouldSuggestWithAi(search.term, search.matches) && (
                 <p className="empty">
-                  Exact dictionary match for a single word — OpenRouter is
-                  skipped. Try a phrase (e.g. &quot;good morning&quot;) or a
-                  word not in the dictionary.
+                  Exact dictionary match for a single word — AI is skipped. Try
+                  a phrase (e.g. &quot;good morning&quot;) or a word not in the
+                  dictionary.
                 </p>
               )}
             {aiState.status === "loading" && (
-              <p className="status">Contacting OpenRouter…</p>
+              <p className="status">Getting AI suggestion…</p>
             )}
             {aiState.status === "error" && (
               <p className="status error" role="alert">
